@@ -131,6 +131,101 @@ final class AccessibilityTests: XCTestCase {
         waitForColor("Home, Lahore", hue: 0)
     }
 
+    /// Its colour is that of a marker without an image.
+    func testABrokenImageIsShownAsANormalPin() {
+        app.launch() // back to the menu
+        waitFor("Edge cases", 60).tap()
+        waitForColor("Shop", hue: 120)
+        element("[GOOD IMAGE]").tap()
+        waitForColor("Shop", hue: 180)
+        element("[BROKEN IMAGE]").tap()
+        waitForColor("Shop", hue: 120)
+        element("[GOOD IMAGE]").tap()
+        waitForColor("Shop", hue: 180)
+        element("[EMPTY IMAGE]").tap()
+        waitForColor("Shop", hue: 120)
+    }
+
+    /// On an iPhone without a home button, the bars take at least 44 points at the top and 34 at the bottom.
+    func testTheButtonsStayClearOfTheSystemBars() {
+        app.launch() // back to the menu
+        waitFor("My location", 60).tap()
+        waitFor("Show my location").tap()
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        app.launch()
+        waitFor("Edge cases", 60).tap()
+        waitFor("[FULL SCREEN]").tap()
+
+        let location = app.buttons["Tracking"]
+        XCTAssertTrue(location.waitForExistence(timeout: 20), "There is no location button")
+        sleep(3) // the camera goes to the user
+        XCTAssertGreaterThanOrEqual(location.frame.minY, 44)
+        let zoomOut = app.buttons.matching(NSPredicate(format: "label ==[c] 'zoom out'")).firstMatch
+        XCTAssertLessThanOrEqual(zoomOut.frame.maxY, app.frame.maxY - 34)
+        XCTAssertLessThanOrEqual(element("Legal").frame.maxY, app.frame.maxY - 34)
+
+        let compass = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'compass'")).firstMatch
+        XCTAssertFalse(compass.exists, "A compass that nobody sees")
+        app.maps.firstMatch.rotate(1, withVelocity: 1)
+        XCTAssertTrue(compass.waitForExistence(timeout: 10), "There is no compass")
+        XCTAssertGreaterThanOrEqual(compass.frame.minY, location.frame.maxY)
+        compass.tap() // turns the map back
+        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: compass)
+        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 10), .completed, "The compass is still there")
+    }
+
+    /// The second image does not stand on its position with its middle.
+    func testAMarkerWithAnImageCanBeDragged() {
+        for image in ["GOOD", "CORNER"] {
+            app.launch() // back to the menu
+            waitFor("Edge cases", 60).tap()
+            waitFor("[\(image) IMAGE]").tap()
+            waitFor("image=\(image.lowercased())")
+            waitFor("Shop")
+
+            drag("Shop", 80, 50)
+            assertMoved("drops=1 clicks=0", 80, 50)
+            drag("Shop", -60, 70)
+            assertMoved("drops=2 clicks=0", 20, 120)
+
+            // Held, but not moved.
+            let place = pin("Shop").frame
+            pin("Shop").press(forDuration: 1.5)
+            sleep(1)
+            assertMoved("drops=2 clicks=0", 20, 120)
+            XCTAssertEqual(pin("Shop").frame.midX, place.midX, accuracy: 2)
+            XCTAssertEqual(pin("Shop").frame.midY, place.midY, accuracy: 2)
+
+            // The map and the pin react as before.
+            let map = app.coordinate(withNormalizedOffset: .init(dx: 0.3, dy: 0.85))
+            map.press(forDuration: 0.05, thenDragTo: map.withOffset(CGVector(dx: 0, dy: -80)))
+            sleep(1)
+            XCTAssertLessThan(pin("Shop").frame.midY, place.midY - 40, "The map did not move")
+            pin("Shop").tap()
+            waitFor("drops=2 clicks=1")
+        }
+    }
+
+    /// Drags the pin, and checks that it stays where the finger left it.
+    func drag(_ label: String, _ x: CGFloat, _ y: CGFloat) {
+        let before = pin(label).frame
+        let start = pin(label).coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 1.0, thenDragTo: start.withOffset(CGVector(dx: x, dy: y)))
+        sleep(1)
+        XCTAssertEqual(pin(label).frame.midX, before.midX + x, accuracy: 3)
+        XCTAssertEqual(pin(label).frame.midY, before.midY + y, accuracy: 3)
+    }
+
+    /// Checks the position that the app was told, in points from the start.
+    func assertMoved(_ counts: String, _ x: Int, _ y: Int) {
+        let text = waitFor(counts + " moved=").label
+        let moved = text.components(separatedBy: "moved=").last!.split(separator: ",").compactMap { Int($0) }
+        XCTAssertEqual(moved.count, 2, text)
+        XCTAssertLessThanOrEqual(abs(moved[0] - x), 3, text)
+        XCTAssertLessThanOrEqual(abs(moved[1] - y), 3, text)
+    }
+
     /// Waits until a part of the pin has this hue, given in degrees.
     func waitForColor(_ label: String, hue: CGFloat, file: StaticString = #filePath, line: UInt = #line) {
         waitFor(label)

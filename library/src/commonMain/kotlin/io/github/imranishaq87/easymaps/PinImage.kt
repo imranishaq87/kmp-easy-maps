@@ -11,7 +11,8 @@ import androidx.compose.ui.unit.dp
  * description.
  *
  * @property data The bytes of a PNG or JPEG file, for example from `Res.readBytes` of Compose
- * resources. Do not change the array afterwards. Data that is no image throws when the pin is drawn.
+ * resources. Do not change the array afterwards. If the data cannot be read as an image, the marker
+ * is shown as the platform's pin, in its [EasyMarker.color], and a line is written to the log.
  * @property width How wide the pin is on the map. The height keeps the shape of the image.
  * @property anchorX Which point of the image stands on the marker's position, from 0 at the left to 1
  * at the right.
@@ -26,7 +27,6 @@ public class PinImage(
     public val anchorY: Float = 1f,
 ) {
     init {
-        require(data.isNotEmpty()) { "The image of a pin is empty" }
         require(width > 0.dp) { "The width of a pin must be above 0, but is $width" }
         require(anchorX in 0f..1f && anchorY in 0f..1f) { "An anchor must be from 0 to 1" }
     }

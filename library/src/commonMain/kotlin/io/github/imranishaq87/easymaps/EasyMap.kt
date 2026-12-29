@@ -3,6 +3,7 @@ package io.github.imranishaq87.easymaps
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.NonSkippableComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -12,10 +13,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.round
 
 /**
  * A native map: Google Maps on Android and Apple Maps on iOS.
@@ -76,6 +81,7 @@ public fun EasyMap(
 ) {
     key(state) {
         val currentMarkers by rememberUpdatedState(markers)
+        val currentClustering by rememberUpdatedState(clustering)
         val currentOnMapClick by rememberUpdatedState(onMapClick)
         val currentOnMarkerClick by rememberUpdatedState(onMarkerClick)
         val currentOnMapLongClick by rememberUpdatedState(onMapLongClick)
@@ -91,7 +97,9 @@ public fun EasyMap(
                 }
 
                 override fun onMarkerClick(id: String) {
-                    markerSync?.clusterPositions(id)?.let { return state.fitTo(it) }
+                    currentClustering?.let { clustering ->
+                        markerSync?.clusterPositions(id)?.let { return state.openGroup(it, clustering.radius) }
+                    }
                     val marker = currentMarkers.find { it.id == id } ?: return
                     currentOnMarkerClick?.invoke(marker)
                 }
@@ -114,9 +122,16 @@ public fun EasyMap(
             }
         }
         var engine by remember { mutableStateOf<MapEngine?>(null) }
+        val place = remember { mutableStateOf(IntRect.Zero) }
+        val insets by rememberMapInsets(place)
 
         // On a parent of the native view, because Android replaces the semantics of the view's own node.
-        Box(modifier.mapSemantics(accessibility), propagateMinConstraints = true) {
+        Box(
+            modifier
+                .onGloballyPositioned { place.value = IntRect(it.positionInWindow().round(), it.size) }
+                .mapSemantics(accessibility),
+            propagateMinConstraints = true,
+        ) {
             NativeMap(
                 isAccessible = accessibility is MapAccessibility.Interactive,
                 listener = listener,
@@ -127,28 +142,83 @@ public fun EasyMap(
 
         engine?.let { ready ->
             val sync = remember(ready) { MarkerSync(ready).also { markerSync = it } }
-            val lineSync = remember(ready) { PolylineSync(ready) }
-            val shapeSync = remember(ready) { ShapeSync(ready) }
-            // Changes only with whole zoom levels, not with every move of the camera.
-            val zoom by remember { derivedStateOf { clusterZoom(state.camera.zoom) } }
-            val groupingZoom = if (clustering == null) 0 else zoom
-            DisposableEffect(ready) {
-                state.attach(ready)
-                onDispose { state.detach(ready) }
-            }
-            SideEffect {
-                state.onMyLocationSwitched(isMyLocationEnabled)
-                ready.setMyLocation(isMyLocationEnabled)
-                ready.setAppearance(mapType, colorScheme)
-                ready.setGestures(isScrollEnabled, isZoomEnabled)
-                ready.setAccessibilityLabel(
-                    (accessibility as? MapAccessibility.Interactive)?.let { mapLabel(it.label, polylines, polygons, circles) },
-                )
-                shapeSync.update(polygons, circles)
-                lineSync.update(polylines)
-                sync.update(markers, onMarkerClick != null, clustering, groupingZoom)
-            }
+            MapContent(
+                engine = ready,
+                markerSync = sync,
+                state = state,
+                insets = insets,
+                markers = markers,
+                polylines = polylines,
+                clustering = clustering,
+                polygons = polygons,
+                circles = circles,
+                accessibility = accessibility,
+                isMyLocationEnabled = isMyLocationEnabled,
+                mapType = mapType,
+                colorScheme = colorScheme,
+                isScrollEnabled = isScrollEnabled,
+                isZoomEnabled = isZoomEnabled,
+                hasMarkerClickListener = onMarkerClick != null,
+            )
         }
+    }
+}
+
+/**
+ * Keeps [engine] as the parameters say. Apart from [EasyMap], so that tests can use an engine of their own.
+ *
+ * Not skipped when the parameters are the same: the app may have changed an ordinary list, the user may
+ * have moved a marker or given the location permission, and Compose knows of none of these.
+ */
+@Composable
+@NonSkippableComposable
+internal fun MapContent(
+    engine: MapEngine,
+    markerSync: MarkerSync,
+    state: EasyMapState,
+    insets: MapInsets,
+    markers: List<EasyMarker>,
+    polylines: List<EasyPolyline>,
+    clustering: EasyClustering?,
+    polygons: List<EasyPolygon>,
+    circles: List<EasyCircle>,
+    accessibility: MapAccessibility,
+    isMyLocationEnabled: Boolean,
+    mapType: EasyMapType,
+    colorScheme: EasyColorScheme,
+    isScrollEnabled: Boolean,
+    isZoomEnabled: Boolean,
+    hasMarkerClickListener: Boolean,
+) {
+    val lineSync = remember(engine) { PolylineSync(engine) }
+    val shapeSync = remember(engine) { ShapeSync(engine) }
+    // Changes only with whole zoom levels, not with every move of the camera.
+    val zoom by remember(state) { derivedStateOf { clusterZoom(state.camera.zoom) } }
+    val groupingZoom = if (clustering == null) 0 else zoom
+    DisposableEffect(engine) {
+        engine.setInsets(insets) // first, because the camera depends on them
+        state.attach(engine)
+        onDispose { state.detach(engine) }
+    }
+    // Copied here, because Compose does not see what is read in the SideEffect: a change in a
+    // mutableStateListOf, or in one with the points of a line or area, would not reach the map.
+    val currentMarkers = markers.toList()
+    val currentPolylines = polylines.map { it.copy(points = it.points.toList()) }
+    val currentPolygons = polygons.map { it.copy(points = it.points.toList()) }
+    val currentCircles = circles.toList()
+    SideEffect {
+        engine.setInsets(insets)
+        state.onMyLocationSwitched(isMyLocationEnabled)
+        engine.setMyLocation(isMyLocationEnabled)
+        engine.setAppearance(mapType, colorScheme)
+        engine.setGestures(isScrollEnabled, isZoomEnabled)
+        engine.setAccessibilityLabel(
+            (accessibility as? MapAccessibility.Interactive)
+                ?.let { mapLabel(it.label, currentPolylines, currentPolygons, currentCircles) },
+        )
+        shapeSync.update(currentPolygons, currentCircles)
+        lineSync.update(currentPolylines)
+        markerSync.update(currentMarkers, hasMarkerClickListener, clustering, groupingZoom)
     }
 }
 

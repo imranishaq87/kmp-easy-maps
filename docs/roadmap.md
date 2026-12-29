@@ -6,7 +6,8 @@ What the library can do today is in the [README](../README.md#features) and the 
 
 ## Before a first release
 
-- [ ] Run iOS on an Apple silicon Mac with `sample/run-ios.sh test`. All 20 tests passed on an iPhone on 29 December 2026, but with Kotlin 2.4.21 and Compose 1.10.3 instead of the versions of the project.
+- [x] Run the iOS tests with the versions of the project: all 23 passed on an iPhone on 29 December 2026.
+- [ ] Run the iOS unit tests with these versions, and try an iOS app with Kotlin 2.5. Both need a Mac with Apple silicon.
 - [ ] Try TalkBack and VoiceOver by hand, see [the steps](accessibility.md#checks-by-hand).
 - [ ] Find out why the markers once did not return after `Summary`, see [what is tested](accessibility.md#what-is-tested).
 - [x] Choose a licence: Apache 2.0.

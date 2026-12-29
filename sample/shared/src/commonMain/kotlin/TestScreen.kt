@@ -40,7 +40,7 @@ private val karachi = LatLng(24.8607, 67.0011)
 private val route = listOf(home, LatLng(31.5254, 74.3637), LatLng(31.5304, 74.3587))
 
 /** A cyan square, which nothing on the map looks like. */
-private val square = PinImage(
+internal val square = PinImage(
     Base64.decode("iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAKElEQVR42u3NQQEAAAQEsKN/Z0rw2wqsMpNPnWcCgUAgEAgEAoHgygK0XAI+ncEECQAAAABJRU5ErkJggg=="),
     anchorY = 0.5f,
 )

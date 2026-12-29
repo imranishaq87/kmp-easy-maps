@@ -3,9 +3,9 @@
 **One Compose Multiplatform map for Android and iOS.** Write the map once in shared Kotlin, and get Google Maps on Android and Apple Maps (MapKit) on iOS, with screen reader support built in.
 
 ![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
-![Version 0.1.0-SNAPSHOT](https://img.shields.io/badge/version-0.1.0--SNAPSHOT-blue)
+![Version 1.0.0, not released yet](https://img.shields.io/badge/version-1.0.0%20%28not%20released%20yet%29-blue)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
-![Kotlin 2.5.0](https://img.shields.io/badge/Kotlin-2.5.0-7F52FF?logo=kotlin&logoColor=white)
+![Kotlin 2.4.21](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose Multiplatform 1.13.0](https://img.shields.io/badge/Compose%20Multiplatform-1.13.0-4285F4)
 ![Android minSdk 24](https://img.shields.io/badge/Android-minSdk%2024-3DDC84?logo=android&logoColor=white)
 ![iOS arm64 and simulator](https://img.shields.io/badge/iOS-arm64%20%7C%20simulator-000000)
@@ -94,7 +94,7 @@ fun StoreMap() {
 
 ## Installation
 
-The library is not on Maven Central yet, so you build it once and use it from a folder. For iOS, do this on a Mac with Apple silicon.
+The library is not on Maven Central yet, so you build it once and use it from a folder. For iOS, do this on a Mac.
 
 **1. Build the library:**
 
@@ -124,7 +124,7 @@ dependencyResolutionManagement {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.imranishaq87:kmp-easy-maps:0.1.0-SNAPSHOT")
+            implementation("io.github.imranishaq87:kmp-easy-maps:1.0.0")
         }
     }
 }
@@ -151,14 +151,14 @@ Showing a map needs no key, no Swift package and no CocoaPod. To show the user's
 
 | Requirement | Details |
 |---|---|
-| Kotlin | Built with 2.5.0 |
-| Compose Multiplatform | Built with 1.13.0 |
+| Kotlin | Built with 2.4.21. Apps need 2.4.0 or later, see [which versions were tried](docs/getting-started.md#versions-that-were-tried) |
+| Compose Multiplatform | Built with 1.13.0. Other versions were not tried |
 | Android | `minSdk` 24, `compileSdk` 37.1, a device with Google Play services. Tested on Android 12 only |
-| iOS | Tested on iOS 27.2 only, with Kotlin 2.4.21 and Compose 1.10.3. **The lowest version that works is not known** |
+| iOS | Tested on iOS 27.2 only. **The lowest version that works is not known** |
 | iOS targets | `iosArm64`, `iosSimulatorArm64` (no Intel simulator) |
-| To build for iOS | A Mac with Apple silicon |
+| To build for iOS | A Mac. With Kotlin 2.5 it needs Apple silicon, and so does the iOS simulator |
 
-The project itself uses Android Gradle Plugin 9.4.1 and Gradle 9.8.1. Apps with other versions of these tools were not tried.
+The project itself uses Android Gradle Plugin 9.3.1 and Gradle 9.7.0, the newest that Kotlin 2.4.21 fully supports.
 
 ## Examples
 
@@ -272,8 +272,8 @@ sample/run-ios.sh
 
 ## Known limitations
 
-- **Testing so far is narrow.** The automated tests pass on one Android phone (Android 12) and one iPhone (iOS 27.2). The iPhone build used Kotlin 2.4.21 and Compose 1.10.3 instead of the versions above. Nobody has tried VoiceOver or TalkBack by hand.
-- **No padding for content over the map.** A bottom sheet can cover the logo and the zoom buttons.
+- **Testing so far is narrow.** The automated tests pass on one Android phone (Android 12) and one iPhone (iOS 27.2). Nobody has tried VoiceOver or TalkBack by hand.
+- **No padding for your own content over the map.** A bottom sheet can cover the logo and the zoom buttons. The bars of the system are taken into account.
 - **Lines, areas and circles cannot be tapped.** Taps on them count as taps on the map.
 - **Rotation and tilt** cannot be read or set. The user can still do both with gestures.
 - **A map inside a scrolling page** behaves differently: a vertical drag moves the page on Android and the map on iOS.
@@ -283,7 +283,7 @@ The full list is in [Platform differences](docs/platform-differences.md).
 
 ## Roadmap
 
-Before the first release: a run on Apple silicon with the project's own versions, a check by hand with VoiceOver and TalkBack, and Maven Central. See the [roadmap](docs/roadmap.md).
+Before the first release: a check by hand with VoiceOver and TalkBack, and Maven Central. See the [roadmap](docs/roadmap.md).
 
 ## Contributing
 

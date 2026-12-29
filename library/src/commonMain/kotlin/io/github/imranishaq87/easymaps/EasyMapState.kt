@@ -101,6 +101,13 @@ public class EasyMapState(initialCamera: EasyCamera) {
         engine.moveTo(camera, isAnimated = isAnimated, isNorthUp = true)
     }
 
+    /** Shows the markers of a tapped group, close enough for them to come apart. */
+    internal fun openGroup(positions: List<LatLng>, radius: Dp) {
+        val engine = engine ?: return
+        val camera = cameraToOpen(positions, radius, camera.zoom, engine.size) ?: return
+        engine.moveTo(camera, isAnimated = true, isNorthUp = true)
+    }
+
     /**
      * One zoom level closer. The map has such buttons itself, on both platforms. This is for a button
      * of your own, away from the map.

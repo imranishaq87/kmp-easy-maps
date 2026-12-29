@@ -8,7 +8,7 @@ ID=io.github.imranishaq87.easymaps.sample
 APP="$PWD/build/EasyMaps.app"
 
 ../gradlew -p .. :kmp-easy-maps:publishAllPublicationsToLocalRepository
-# The snapshot in build/repo has changed, so do not trust the cached one.
+# The library in build/repo has changed, so do not trust the cached one.
 ../gradlew -p . :shared:linkDebugExecutableIosSimulatorArm64 --refresh-dependencies
 
 rm -rf "$APP"; mkdir -p "$APP"

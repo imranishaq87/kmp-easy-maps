@@ -47,11 +47,11 @@ EasyMarker("store", position, title = "Store", icon = PinImage(pngBytes, width =
 
 - `width` is the size on the map, 40 dp by default. The height follows the shape of the image.
 - `anchorX` and `anchorY` say which point of the image stands on the position. The default is the bottom centre, as for a pin. For a round badge use `anchorY = 0.5f`.
-- `color` is not used together with an image.
+- `color` is used only if the image cannot be read.
 
 With Compose resources, you get the bytes with `Res.readBytes("files/store.png")`. It is a suspending function, so load the image first and show the marker after it.
 
-> **Bytes that are not an image crash the app** when the marker is drawn. Check images that come from a server before you pass them.
+> **Bytes that are not an image** do not crash the app: the marker is shown as a normal pin, and a line in the log says so. When you pass a good image later, it takes the place of the pin.
 
 ## Clicks
 
@@ -95,6 +95,7 @@ EasyMap(
 
 - Markers closer than `radius` on the screen become one marker with their number.
 - A tap on it zooms in until they come apart. `onMarkerClick` is not called for a group.
+- On a very low or narrow map, not all of them may fit once they are apart. The map then shows the middle of the group, and the user has to move it to see the rest.
 - From zoom 17 on, every marker is shown. Draggable markers are never grouped.
 - `label` is what screen readers say. Translate it in your app.
 - The look of a group cannot be changed.

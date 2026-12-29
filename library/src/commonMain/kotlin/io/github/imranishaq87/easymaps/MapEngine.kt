@@ -6,7 +6,11 @@ import androidx.compose.ui.unit.DpSize
 
 /** What a native map has to do. Main thread only. */
 internal interface MapEngine {
+    /** Without the insets. */
     val size: DpSize
+
+    /** Keeps the buttons, the logo and the middle of the camera away from what covers the map. */
+    fun setInsets(insets: MapInsets)
 
     /**
      * @param isAnimated A wish: without animations if the user has turned them off.
@@ -14,9 +18,13 @@ internal interface MapEngine {
      */
     fun moveTo(camera: EasyCamera, isAnimated: Boolean = false, isNorthUp: Boolean = false)
 
+    /** Whether the bytes are an image the platform can read. If not, this also writes it to the log. */
+    fun canDraw(image: PinImage): Boolean
+
+    /** The marker's image is one that this engine can draw. */
     fun addMarker(marker: MarkerSpec)
 
-    /** The marker with the same id was added before. */
+    /** The marker with the same id was added before. Its image is one that this engine can draw. */
     fun updateMarker(marker: MarkerSpec)
 
     fun removeMarker(id: String)
@@ -159,14 +167,21 @@ internal fun mapLabel(
         .joinToString(". ")
         .orNullIfBlank()
 
+/** For the log. Without the bytes and the marker, which may be private. */
+internal fun brokenImageMessage(image: PinImage) =
+    "A PinImage of ${image.data.size} bytes is not an image that can be read. The marker is shown as a normal pin."
+
 private fun String?.orNullIfBlank() = this?.takeIf { it.isNotBlank() }
 
 /** Passes only the differences between two lists of markers to the engine. */
-internal class MarkerSync(engine: MapEngine) {
+internal class MarkerSync(private val engine: MapEngine) {
     private val sync = SpecSync(engine::addMarker, engine::updateMarker, engine::removeMarker)
 
     /** Where the members of each group are. */
     private var clusters = emptyMap<String, List<LatLng>>()
+
+    /** Whether the engine can draw these images, so that each is checked and logged only once. */
+    private val checkedImages = HashMap<PinImage, Boolean>()
 
     /** Where the markers of this group are, or null if [id] is a single marker. */
     fun clusterPositions(id: String): List<LatLng>? = clusters[id]
@@ -179,7 +194,7 @@ internal class MarkerSync(engine: MapEngine) {
         val groups = if (clustering == null) markers.map { listOf(it) } else groupMarkers(markers, zoom, clustering.radius)
         for (group in groups) {
             val spec = if (clustering == null || group.size == 1) {
-                group[0].toSpec(hasClickListener)
+                group[0].withoutBrokenImage().toSpec(hasClickListener)
             } else {
                 clusterSpec(group, clustering).also { cluster -> positions[cluster.id] = group.map { it.position } }
             }
@@ -187,7 +202,12 @@ internal class MarkerSync(engine: MapEngine) {
         }
         clusters = positions
         sync.update(next)
+        if (checkedImages.isNotEmpty()) checkedImages.keys.retainAll(markers.mapNotNullTo(HashSet()) { it.icon })
     }
+
+    /** Before the engine chooses a view and an anchor, so that the marker is like any other without an image. */
+    private fun EasyMarker.withoutBrokenImage(): EasyMarker =
+        if (icon == null || checkedImages.getOrPut(icon) { engine.canDraw(icon) }) this else copy(icon = null)
 
     /** The user has moved a marker, so the list is compared with where it is now. */
     fun moved(id: String, position: LatLng) = sync.change(id) { it.copy(position = position) }

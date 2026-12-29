@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -14,6 +15,10 @@ version = libs.versions.easymaps.get()
 kotlin {
     explicitApi()
 
+    // Compares the public API with the files in library/api, as part of check.
+    @OptIn(ExperimentalAbiValidation::class)
+    abiValidation()
+
     android {
         namespace = "io.github.imranishaq87.easymaps"
         compileSdk {
@@ -23,7 +28,10 @@ kotlin {
         }
         minSdk = libs.versions.android.minSdk.get().toInt()
         compilerOptions { jvmTarget = JvmTarget.JVM_11 }
-        withHostTest {}
+        withHostTest {
+            // The Compose runtime calls Android's Trace, which does nothing in these tests.
+            isReturnDefaultValues = true
+        }
     }
     iosArm64()
     iosSimulatorArm64()
@@ -43,9 +51,9 @@ kotlin {
     }
 }
 
-publishing {
-    repositories {
-        // Fills build/repo, from which the sample takes the library as any app would.
-        maven(rootProject.layout.buildDirectory.dir("repo")) { name = "local" }
-    }
-}
+// The repositories, the data for Maven Central, signing and the checks before a release.
+apply(from = "release.gradle.kts")
+
+// Compiles the iOS code against what device and simulator have in common. Publishing needs it, and
+// compiling for each of them does not show when something is missing there.
+tasks.named("check") { dependsOn("compileIosMainKotlinMetadata") }

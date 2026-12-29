@@ -2,6 +2,7 @@ package io.github.imranishaq87.easymaps
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.floor
 import kotlin.math.pow
@@ -64,4 +65,17 @@ internal fun groupMarkers(markers: List<EasyMarker>, zoom: Int, radius: Dp): Lis
         }
     }
     return groups.map { it.members }
+}
+
+/**
+ * The camera that shows a group's [positions] and is close enough for them to come apart, seen from
+ * [zoom]. On a low or narrow map, fitting them is not always close enough. Then it goes to the first
+ * level where they do, and those at the edge may be outside the map.
+ */
+internal fun cameraToOpen(positions: List<LatLng>, radius: Dp, zoom: Double, size: DpSize): EasyCamera? {
+    val fit = cameraToFit(positions, size, padding = 64.dp) ?: return null
+    val markers = positions.mapIndexed { index, position -> EasyMarker("$index", position) }
+    var level = clusterZoom(zoom) + 1
+    while (level < MAX_FIT_ZOOM && groupMarkers(markers, level, radius).size == 1) level++
+    return if (clusterZoom(fit.zoom) >= level) fit else fit.copy(zoom = level.toDouble().coerceAtMost(MAX_FIT_ZOOM))
 }

@@ -4,9 +4,9 @@
 
 From an existing Compose Multiplatform app to a map on both platforms. You need:
 
-- Kotlin and Compose Multiplatform. The library is built with Kotlin 2.5.0 and Compose Multiplatform 1.13.0; other versions of your app were not tried
+- Kotlin 2.4.0 or later, and Compose Multiplatform. The library is built with Kotlin 2.4.21 and Compose Multiplatform 1.13.0, see [Versions that were tried](#versions-that-were-tried)
 - Android: `minSdk` 24 or higher, and `compileSdk` 37.1. Tested on Android 12 only
-- iOS: a Mac with Apple silicon. Tested on iOS 27.2 only, and with older Kotlin and Compose versions. The lowest iOS version that works is not known
+- iOS: a Mac. Tested on iOS 27.2 only. The lowest iOS version that works is not known
 
 [What is tested](accessibility.md#what-is-tested) has the details.
 
@@ -40,19 +40,27 @@ Then add the dependency to your shared module:
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.imranishaq87:kmp-easy-maps:0.1.0-SNAPSHOT")
+            implementation("io.github.imranishaq87:kmp-easy-maps:1.0.0")
         }
     }
 }
 ```
 
-> **On an Intel Mac** Kotlin 2.5 cannot build for iOS, and turns publishing off. You can still build the Android part:
->
-> ```bash
-> ./gradlew -Pkotlin.internal.mpp.allowMultiplatformPublicationsOnUnsupportedHost=true :kmp-easy-maps:publishAllPublicationsToLocalRepository
-> ```
->
-> A project with iOS targets cannot use the result, because the iOS files are missing.
+> **On an Intel Mac** this builds the iOS part too. If your own app uses Kotlin 2.5, that Mac cannot build the app for iOS. The library has no version for the simulator of an Intel Mac, so use an iPhone there.
+
+## Versions that were tried
+
+The library, built with Kotlin 2.4.21 and Compose Multiplatform 1.13.0, was published to a folder and used from there by the sample app:
+
+| Kotlin of the app | Android Gradle Plugin, Gradle | Android | iOS |
+|---|---|---|---|
+| 2.4.0 | 9.1.0, 9.5.0 | Built and opened on a phone, with a warning about `compileSdk` 37.1 | Not tried |
+| 2.4.0 | 9.3.1, 9.7.0 | Built | Built for the simulator, not run |
+| 2.4.21 | 9.3.1, 9.7.0 | Built | All tests passed on an iPhone |
+| 2.5.0 | 9.4.1, 9.8.1 | Built | **Not tried** |
+
+- **Kotlin 2.4.0 is the lowest,** because Compose Multiplatform 1.13.0 needs it for iOS.
+- **For Android, Kotlin 2.4.20 or later with Android Gradle Plugin 9.3.1 is the safer choice.** Google asks for that plugin version for `compileSdk` 37.1, and older Kotlin versions do not fully support it.
 
 ## Android
 

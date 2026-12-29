@@ -32,7 +32,7 @@ Compose Multiplatform 1.13 needs it. Set it in the app and in the shared module,
 ## Gradle cannot find `kmp-easy-maps`
 
 - Did you run `publishAllPublicationsToLocalRepository`? Is the path in `settings.gradle.kts` the full path to `build/repo`?
-- **Cannot find `kmp-easy-maps-iosarm64`:** the library was built on an Intel Mac, so its iOS files are missing. Build it on Apple silicon.
+- **Cannot find `kmp-easy-maps-iosarm64`:** the iOS files are missing, because the library was not built on a Mac. Build it on one.
 - **`iosX64` is not supported.** Remove that target. It is only for simulators on Intel Macs.
 
 ## The user's location does not appear
@@ -47,9 +47,9 @@ See [User location](user-location.md).
 
 Keep the new position from `onMarkerDragEnd`, and pass it with the next list. See [Drag a marker](markers.md#drag-a-marker).
 
-## The app crashes with "A pin's data is no image"
+## A marker shows the normal pin instead of my image
 
-The bytes in a `PinImage` are not a PNG or JPEG. Check images from a server before you pass them.
+The bytes in its `PinImage` cannot be read as an image. Look for "A PinImage of … bytes is not an image that can be read" in the log. Often a server sent an error page instead of the PNG or JPEG.
 
 ## The route goes through houses
 

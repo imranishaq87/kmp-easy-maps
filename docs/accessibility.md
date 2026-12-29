@@ -94,7 +94,7 @@ EasyPolyline("route", points, contentDescription = "Route to the store, 2 km")
 
 Automated tests read the accessibility tree that screen readers use. **They are not a screen reader**: they do not show what is spoken, in which order, or how the gestures feel.
 
-Results of 28 and 29 December 2026. Android with a real Google Maps key. **iOS with Kotlin 2.4.21 and Compose 1.10.3,** because this was built on an Intel Mac; with the versions of the project (Kotlin 2.5.0 and Compose 1.13.0) the library was only compiled, on 28 December. The zoom buttons on the iOS map are newer, and were not even compiled with them. The shared tests ran in the iOS simulator. On iOS, lines, areas, groups, the dark map and the hybrid map were looked at in screenshots:
+Results of 28 and 29 December 2026. Android with a real Google Maps key. Both with the versions of the project, Kotlin 2.4.21 and Compose 1.13.0, on 29 December; only the shared tests in the iOS simulator ran with the older Compose 1.10.3. On iOS, lines, areas, groups, the dark map and the hybrid map were looked at in screenshots:
 
 | | iPhone, iOS 27.2 | Galaxy S10e, Android 12 |
 |---|---|---|
@@ -105,9 +105,11 @@ Results of 28 and 29 December 2026. Android with a real Google Maps key. **iOS w
 | Areas and circles described (drawing checked on Android) | Pass | Pass |
 | Close markers grouped, and opened by a tap | Pass | Pass, since the repair below |
 | Long press, camera idle, dragging a pin | Pass | Pass, by touch |
+| Dragging a pin with its own image | Pass, by touch | Pass, by touch |
 | Button to the user's location after the permission, and the camera going there once | Pass | Pass |
 | Dark and satellite map (looks at the screen) | Markers stay; the dark and hybrid maps were looked at by hand | Pass |
 | Own pin image, also switched while shown, and clicked | Pass | Pass |
+| A broken pin image is shown as a normal pin (looks at the screen) | Pass | Pass |
 | Pin colours, also changed while shown (looks at the screen) | Pass | Pass |
 | Lines: description in the map's label, also changed and removed | Pass | Pass |
 | Lines drawn, changed, removed and added again (looks at the screen) | **Not checked** | Pass |
@@ -117,6 +119,7 @@ Results of 28 and 29 December 2026. Android with a real Google Maps key. **iOS w
 | Clickable card keeps its title | Pass | Pass |
 | Taps beside markers reach the latest handler | Pass | Pass |
 | `zoomIn` | Pass | Pass |
+| Buttons of a full-screen map clear of the system's bars | Pass | Pass |
 | The zoom buttons on the map | Pass, by touch | Pass, pressed as TalkBack does |
 | `animateTo` and `fitTo` | Pass | Pass; jumping when animations are off was not tried |
 
@@ -136,7 +139,7 @@ A plain `MapView` in a plain activity, without Compose and without this library,
 
 So run the tests with a real key. A new key can take some minutes to work; until then Google answered `INVALID_ARGUMENT`. `moveCamera`, which `zoomIn` and `zoomOut` use, does work. `state.status` is `Ready` all the same, because it only detects a missing key, not a rejected one.
 
-**Not done by anyone yet:** VoiceOver, TalkBack, Accessibility Inspector, Xcode 27, and iOS with the versions of the project.
+**Not done by anyone yet:** VoiceOver, TalkBack, Accessibility Inspector, and Xcode 27.
 
 ### Checks by hand
 

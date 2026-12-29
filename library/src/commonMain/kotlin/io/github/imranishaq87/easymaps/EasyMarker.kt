@@ -17,7 +17,8 @@ import androidx.compose.runtime.Immutable
  * @property isDraggable Whether the user can move the pin: press and hold it, then drag. Keep the new
  * position from `onMarkerDragEnd` of [EasyMap], or the next change of the map puts the pin back. A
  * screen reader user cannot drag, so offer another way to move it.
- * @property icon An image of your own instead of the platform's pin. [color] is then not used.
+ * @property icon An image of your own instead of the platform's pin. [color] is then used
+ * only if the image cannot be read.
  */
 @Immutable
 public data class EasyMarker(

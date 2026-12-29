@@ -52,25 +52,28 @@ fun App(
 ) {
     var demo by rememberSaveable { mutableStateOf<Demo?>(null) }
     var isTesting by rememberSaveable { mutableStateOf(false) }
+    var isTestingEdges by rememberSaveable { mutableStateOf(false) }
     val back = {
         demo = null
         isTesting = false
+        isTestingEdges = false
     }
-    backHandler(demo != null || isTesting, back)
+    backHandler(demo != null || isTesting || isTestingEdges, back)
     val menuScroll = rememberScrollState() // here, so that the menu is where it was after going back
 
     val shown = demo
     WithLook {
         when {
             isTesting -> TestScreen()
+            isTestingEdges -> EdgeTestScreen()
             shown != null -> DemoScreen(shown, requestLocation, back)
-            else -> Menu(menuScroll, onDemo = { demo = it }, onTest = { isTesting = true })
+            else -> Menu(menuScroll, onDemo = { demo = it }, onTest = { isTesting = true }, onEdgeTest = { isTestingEdges = true })
         }
     }
 }
 
 @Composable
-private fun Menu(scroll: ScrollState, onDemo: (Demo) -> Unit, onTest: () -> Unit) {
+private fun Menu(scroll: ScrollState, onDemo: (Demo) -> Unit, onTest: () -> Unit, onEdgeTest: () -> Unit) {
     val look = LocalLook.current
     val sides = WindowInsets.safeDrawing
     BoxWithConstraints(Modifier.fillMaxSize().background(look.ground)) {
@@ -79,17 +82,8 @@ private fun Menu(scroll: ScrollState, onDemo: (Demo) -> Unit, onTest: () -> Unit
             Box(Modifier.fillMaxWidth()) {
                 TownPicture(Modifier.matchParentSize())
                 // At the top, because the automated tests press it and do not scroll.
-                BasicText(
-                    "Test screen",
-                    Modifier.align(Alignment.TopEnd)
-                        .windowInsetsPadding(sides.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                        .padding(12.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(look.ground)
-                        .clickable(role = Role.Button, onClick = onTest)
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    style = Label.copy(color = look.ink),
-                )
+                TestButton("Test screen", Modifier.align(Alignment.TopEnd), onTest)
+                TestButton("Edge cases", Modifier.align(Alignment.TopStart), onEdgeTest)
                 Spacer(Modifier.windowInsetsPadding(sides.only(WindowInsetsSides.Top)).height(176.dp))
             }
             Column(
@@ -119,6 +113,22 @@ private fun Menu(scroll: ScrollState, onDemo: (Demo) -> Unit, onTest: () -> Unit
             Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(sides).background(look.ground.copy(alpha = 0.92f)))
         }
     }
+}
+
+@Composable
+private fun TestButton(text: String, modifier: Modifier, onClick: () -> Unit) {
+    val look = LocalLook.current
+    BasicText(
+        text,
+        modifier
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+            .padding(12.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(look.ground)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        style = Label.copy(color = look.ink),
+    )
 }
 
 @Composable

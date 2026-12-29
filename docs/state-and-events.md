@@ -18,6 +18,8 @@ EasyMap(
 
 The library compares the lists by `id`, so markers that did not change are left alone. Keep an `id` stable for the same thing, and unique within its list.
 
+A `mutableStateListOf` works too, also for the `points` of a line or area: the map follows when you add, replace or remove something in it. A change inside an ordinary `mutableListOf` is not noticed by Compose, so pass a new list instead.
+
 The same is true for `mapType`, `colorScheme`, `clustering`, `accessibility` and `isMyLocationEnabled`: change the value, and the map follows.
 
 ## The camera is different

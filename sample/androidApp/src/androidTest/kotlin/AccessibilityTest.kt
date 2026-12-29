@@ -1,6 +1,7 @@
 package io.github.imranishaq87.easymaps.sample
 
 import android.Manifest
+import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -12,6 +13,8 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.WindowInsets
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -36,7 +39,7 @@ class AccessibilityTest {
         val context = instrumentation.targetContext
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)!!
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        openTestScreen()
+        openFromMenu("Test screen")
         waitFor("the map") { find("Ready screen=MAP") }
     }
 
@@ -105,6 +108,24 @@ class AccessibilityTest {
         assertNotNull("The camera went back to the user", find("zoom=14.0"))
         press("[MY LOCATION]")
         waitFor("the button to be gone") { find("Places in Lahore")?.takeIf { find("My Location") == null } }
+        theButtonsStayClearOfTheSystemBars()
+    }
+
+    /** Part of the test above, as it needs the permission too. */
+    private fun theButtonsStayClearOfTheSystemBars() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+        openFromMenu("Edge cases")
+        press("[FULL SCREEN]")
+        val metrics = instrumentation.targetContext.getSystemService(WindowManager::class.java).maximumWindowMetrics
+        val bars = metrics.windowInsets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+        fun boundsOf(name: String) = Rect().also(waitFor(name) { find(name) }::getBoundsInScreen)
+        val location = boundsOf("My Location")
+        val zoomOut = boundsOf("Zoom out")
+        dump()
+        assertTrue("$location is under the bar of ${bars.top}", location.top >= bars.top)
+        assertTrue("$zoomOut is under the bar of ${bars.bottom}", zoomOut.bottom <= metrics.bounds.bottom - bars.bottom)
+        assertTrue("$zoomOut cannot be pressed", zoomOut.height() > 40)
     }
 
     /**
@@ -134,6 +155,22 @@ class AccessibilityTest {
         waitFor("the click") { find("last=home") }
         press("[PIN IMAGE]")
         waitForColor("Home, Lahore", hue = 0f)
+    }
+
+    /** Its colour is that of a marker without an image. */
+    @Test
+    fun aBrokenImageIsShownAsANormalPin() {
+        automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+        openFromMenu("Edge cases")
+        waitForColor("Shop", hue = 120f)
+        press("[GOOD IMAGE]")
+        waitForColor("Shop", hue = 180f)
+        press("[BROKEN IMAGE]")
+        waitForColor("Shop", hue = 120f)
+        press("[GOOD IMAGE]")
+        waitForColor("Shop", hue = 180f)
+        press("[EMPTY IMAGE]")
+        waitForColor("Shop", hue = 120f)
     }
 
     /** Looks at the screen: how much of the map is nearly white, and how much is dark. */
@@ -182,6 +219,30 @@ class AccessibilityTest {
         shell("input swipe $x $y $x $y 1200") // held in one place
         waitFor("the long press") { find("event=long press") }
         assertNotNull("A long press counted as a tap", find("taps=0"))
+    }
+
+    /** Twice, for the second image does not stand on its position with its middle. */
+    @Test
+    fun aMarkerWithAnImageCanBeDragged() {
+        automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+        openFromMenu("Edge cases")
+        fun shop() = Rect().also { waitFor("the marker") { find("Shop") }.getBoundsInScreen(it) }
+        listOf("[GOOD IMAGE]", "[CORNER IMAGE]").forEachIndexed { i, image ->
+            press(image)
+            Thread.sleep(1000)
+            val before = shop()
+            exploreByTouch(false)
+            holdAndDrag(before.centerX(), before.centerY(), byX = 150, byY = 150)
+            waitFor("the drop") { find("drops=${i + 1} clicks=0") }
+            exploreByTouch(true)
+            waitFor("the marker at its new place") {
+                find("Shop")?.takeIf {
+                    val now = Rect().also(it::getBoundsInScreen)
+                    now.centerX() > before.centerX() + 75 && now.centerY() > before.centerY()
+                }
+            }
+            Log.i("EasyMapsDrag", "$image $before to ${shop()}, ${find("drops=")?.text}")
+        }
     }
 
     @Test
@@ -374,8 +435,8 @@ class AccessibilityTest {
     }
 
     /** In the menu of the demo, where the whole row is what can be clicked. */
-    private fun openTestScreen() {
-        var row: AccessibilityNodeInfo? = waitFor("the menu") { find("Test screen") }
+    private fun openFromMenu(name: String) {
+        var row: AccessibilityNodeInfo? = waitFor("the menu") { find(name) }
         while (row != null && !row.isClickable) row = row.parent
         assertTrue("The menu cannot be pressed", row?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true)
     }

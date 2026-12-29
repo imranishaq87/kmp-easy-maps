@@ -24,7 +24,6 @@ import kotlinx.cinterop.useContents
 import kotlinx.cinterop.usePinned
 import platform.CoreGraphics.CGPoint
 import platform.CoreGraphics.CGPointMake
-import platform.CoreGraphics.CGRectMake
 import platform.CoreLocation.CLLocationCoordinate2D
 import platform.CoreLocation.CLLocationCoordinate2DMake
 import platform.CoreLocation.CLLocationManager
@@ -32,16 +31,20 @@ import platform.CoreLocation.CLLocationManagerDelegateProtocol
 import platform.CoreLocation.kCLAuthorizationStatusAuthorizedAlways
 import platform.CoreLocation.kCLAuthorizationStatusAuthorizedWhenInUse
 import platform.Foundation.NSData
+import platform.Foundation.NSLog
 import platform.Foundation.NSSelectorFromString
 import platform.Foundation.create
 import platform.MapKit.MKAnnotationProtocol
 import platform.MapKit.MKAnnotationView
 import platform.MapKit.MKAnnotationViewDragState
+import platform.MapKit.MKAnnotationViewDragStateCanceling
+import platform.MapKit.MKAnnotationViewDragStateDragging
 import platform.MapKit.MKAnnotationViewDragStateEnding
 import platform.MapKit.MKAnnotationViewDragStateNone
 import platform.MapKit.MKAnnotationViewDragStateStarting
 import platform.MapKit.MKCircle
 import platform.MapKit.MKCircleRenderer
+import platform.MapKit.MKCompassButton
 import platform.MapKit.MKMapCamera
 import platform.MapKit.MKMapTypeHybrid
 import platform.MapKit.MKMapTypeSatellite
@@ -68,6 +71,7 @@ import platform.UIKit.UIAccessibilityTraitButton
 import platform.UIKit.UIAccessibilityTraitNone
 import platform.UIKit.UIButton
 import platform.UIKit.UIColor
+import platform.UIKit.UIEdgeInsetsMake
 import platform.UIKit.UIGestureRecognizer
 import platform.UIKit.UIGestureRecognizerDelegateProtocol
 import platform.UIKit.UIGestureRecognizerStateBegan
@@ -77,11 +81,11 @@ import platform.UIKit.UITapGestureRecognizer
 import platform.UIKit.UITouch
 import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIView
-import platform.UIKit.UIViewAutoresizingFlexibleLeftMargin
+import platform.UIKit.layoutMargins
+import platform.UIKit.overrideUserInterfaceStyle
 import platform.UIKit.setAccessibilityContainerType
 import platform.UIKit.setAccessibilityLabel
 import platform.UIKit.setAccessibilityTraits
-import platform.UIKit.setOverrideUserInterfaceStyle
 import platform.darwin.NSObject
 
 internal class AppleMapEngine(private val mapView: MKMapView, private val listener: MapEngineListener) : MapEngine {
@@ -94,7 +98,8 @@ internal class AppleMapEngine(private val mapView: MKMapView, private val listen
     private val locationPermission = LocationPermissionDelegate(::showMyLocation)
     private var isMyLocationEnabled = false
     private var isWaitingForMyLocation = false
-    private var locationButton: MKUserTrackingButton? = null
+    private var locationButton: LocationButton? = null
+    private var insets = MapInsets()
     private var zoomButtons: UIView? = addZoomButtons(mapView, ::zoomBy)
 
     // MapKit and UIKit hold both weakly.
@@ -110,7 +115,22 @@ internal class AppleMapEngine(private val mapView: MKMapView, private val listen
 
     private val height: Double get() = mapView.bounds.useContents { size.height }
 
-    override val size: DpSize get() = mapView.bounds.useContents { DpSize(size.width.dp, size.height.dp) }
+    override val size: DpSize
+        get() = mapView.bounds.useContents {
+            DpSize(size.width.dp - insets.left - insets.right, size.height.dp - insets.top - insets.bottom)
+        }
+
+    override fun setInsets(insets: MapInsets) {
+        if (this.insets == insets) return
+        this.insets = insets
+        // MapKit's own way is the safe area, but Compose does not hand it on.
+        mapView.layoutMargins = UIEdgeInsetsMake(
+            top = insets.top.value + MAP_MARGIN,
+            left = insets.left.value + MAP_MARGIN,
+            bottom = insets.bottom.value + MAP_MARGIN,
+            right = insets.right.value + MAP_MARGIN,
+        )
+    }
 
     override fun moveTo(camera: EasyCamera, isAnimated: Boolean, isNorthUp: Boolean) {
         val distance = zoomToDistance(camera.zoom, camera.target.latitude, height)
@@ -132,6 +152,12 @@ internal class AppleMapEngine(private val mapView: MKMapView, private val listen
         val zoom = distanceToZoom(camera.centerCoordinateDistance, target.latitude, height) + levels
         if (zoom.isNaN()) return
         moveTo(EasyCamera(target, zoom.coerceIn(0.0, MAX_ZOOM)), isAnimated = true, isNorthUp = false)
+    }
+
+    override fun canDraw(image: PinImage): Boolean {
+        val isReadable = image.toUIImage() != null
+        if (!isReadable) NSLog("EasyMaps: " + brokenImageMessage(image))
+        return isReadable
     }
 
     override fun addMarker(marker: MarkerSpec) {
@@ -221,18 +247,14 @@ internal class AppleMapEngine(private val mapView: MKMapView, private val listen
         if (isShown == (locationButton != null)) return
         isWaitingForMyLocation = isShown
         mapView.showsUserLocation = isShown
+        mapView.showsCompass = !isShown // it would lie on the button, which brings its own
         if (!isShown) {
-            locationButton?.removeFromSuperview()
+            locationButton?.remove()
             locationButton = null
             return
         }
         // MapKit has no such button of its own, unlike Google. In the same corner, at the top right.
-        val button = MKUserTrackingButton.userTrackingButtonWithMapView(mapView)
-        val left = mapView.bounds.useContents { size.width } - LOCATION_BUTTON_SIZE - LOCATION_BUTTON_MARGIN
-        button.setFrame(CGRectMake(left, LOCATION_BUTTON_MARGIN, LOCATION_BUTTON_SIZE, LOCATION_BUTTON_SIZE))
-        button.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin
-        mapView.addSubview(button)
-        locationButton = button
+        locationButton = LocationButton(mapView)
     }
 
     override fun setAppearance(type: EasyMapType, colorScheme: EasyColorScheme) {
@@ -242,13 +264,11 @@ internal class AppleMapEngine(private val mapView: MKMapView, private val listen
             EasyMapType.Hybrid -> MKMapTypeHybrid
         }
         if (mapView.mapType != mapType) mapView.mapType = mapType
-        mapView.setOverrideUserInterfaceStyle(
-            when (colorScheme) {
-                EasyColorScheme.System -> UIUserInterfaceStyle.UIUserInterfaceStyleUnspecified
-                EasyColorScheme.Light -> UIUserInterfaceStyle.UIUserInterfaceStyleLight
-                EasyColorScheme.Dark -> UIUserInterfaceStyle.UIUserInterfaceStyleDark
-            },
-        )
+        mapView.overrideUserInterfaceStyle = when (colorScheme) {
+            EasyColorScheme.System -> UIUserInterfaceStyle.UIUserInterfaceStyleUnspecified
+            EasyColorScheme.Light -> UIUserInterfaceStyle.UIUserInterfaceStyleLight
+            EasyColorScheme.Dark -> UIUserInterfaceStyle.UIUserInterfaceStyleDark
+        }
     }
 
     override fun setGestures(isScrollEnabled: Boolean, isZoomEnabled: Boolean) {
@@ -271,6 +291,7 @@ internal class AppleMapEngine(private val mapView: MKMapView, private val listen
     }
 
     fun onRegionChanged() {
+        locationButton?.onCameraMoved()
         val camera = mapView.camera
         val target = camera.centerCoordinate.toEasyOrNull() ?: return
         val zoom = distanceToZoom(camera.centerCoordinateDistance, target.latitude, height)
@@ -309,11 +330,18 @@ internal class AppleMapEngine(private val mapView: MKMapView, private val listen
 
     fun isSelected(annotation: MarkerAnnotation) = mapView.selectedAnnotations.any { it == annotation }
 
-    fun onDragState(annotation: MarkerAnnotation, state: MKAnnotationViewDragState) {
+    fun onDragState(view: MKAnnotationView, annotation: MarkerAnnotation, state: MKAnnotationViewDragState) {
         when (state) {
             MKAnnotationViewDragStateStarting -> taps.isDragging = true
             MKAnnotationViewDragStateEnding -> onDropped(annotation)
             MKAnnotationViewDragStateNone -> taps.unmark()
+        }
+        // Apple's pin takes these two steps itself. For every other view MapKit leaves them to the app.
+        if (view is MKMarkerAnnotationView) return
+        when (state) {
+            MKAnnotationViewDragStateStarting -> view.setDragState(MKAnnotationViewDragStateDragging, animated = true)
+            MKAnnotationViewDragStateEnding, MKAnnotationViewDragStateCanceling ->
+                view.setDragState(MKAnnotationViewDragStateNone, animated = true)
         }
     }
 
@@ -344,9 +372,6 @@ internal class AppleMapEngine(private val mapView: MKMapView, private val listen
 private const val REUSE_ID = "marker"
 private const val IMAGE_REUSE_ID = "image"
 
-private const val LOCATION_BUTTON_SIZE = 44.0
-private const val LOCATION_BUTTON_MARGIN = 10.0
-
 /** MKFeatureDisplayPriorityRequired. */
 private const val DISPLAY_PRIORITY_REQUIRED = 1000f
 
@@ -369,7 +394,7 @@ private fun MKAnnotationView.apply(marker: MarkerSpec) {
         it.glyphText = marker.count?.toString()
     }
     marker.icon?.let { icon ->
-        val picture = icon.toUIImage()
+        val picture = icon.toUIImage() ?: return@let
         image = picture
         // The view is centred on the position unless it is moved.
         val (width, height) = picture.size.useContents { width to height }
@@ -379,12 +404,13 @@ private fun MKAnnotationView.apply(marker: MarkerSpec) {
     setAccessibilityTraits(if (marker.isActionable) UIAccessibilityTraitButton else UIAccessibilityTraitNone)
 }
 
-/** Scaled so that it is as many points wide as asked for. */
-private fun PinImage.toUIImage(): UIImage {
+/** Scaled so that it is as many points wide as asked for. Null if the data is no image. */
+internal fun PinImage.toUIImage(): UIImage? {
+    if (data.isEmpty()) return null // it has no address to read from
     val bytes = data.usePinned { NSData.create(bytes = it.addressOf(0), length = data.size.toULong()) }
-    val pixels = requireNotNull(UIImage.imageWithData(bytes)) { "A pin's data is no image" }
+    val pixels = UIImage.imageWithData(bytes) ?: return null
     val scale = pixels.size.useContents { this.width } / this.width.value
-    return requireNotNull(UIImage.imageWithData(bytes, scale = scale))
+    return UIImage.imageWithData(bytes, scale = scale)
 }
 
 private fun PinColor.toUIColor() =
@@ -460,7 +486,9 @@ private class MapDelegate(private val engine: AppleMapEngine) :
         didChangeDragState: MKAnnotationViewDragState,
         fromOldState: MKAnnotationViewDragState,
     ) {
-        (annotationView.annotation as? MarkerAnnotation)?.let { engine.onDragState(it, didChangeDragState) }
+        (annotationView.annotation as? MarkerAnnotation)?.let {
+            engine.onDragState(annotationView, it, didChangeDragState)
+        }
     }
 
     override fun mapView(mapView: MKMapView, viewForAnnotation: MKAnnotationProtocol): MKAnnotationView? =
@@ -527,7 +555,7 @@ private class TapHandler(private val engine: AppleMapEngine, private val mapView
     @ObjCSignatureOverride
     override fun gestureRecognizer(gestureRecognizer: UIGestureRecognizer, shouldReceiveTouch: UITouch): Boolean {
         val views = generateSequence(shouldReceiveTouch.view) { it.superview }
-        if (views.any { it is MKUserTrackingButton || it is UIButton }) return false
+        if (views.any { it is MKUserTrackingButton || it is MKCompassButton || it is UIButton }) return false
         if (gestureRecognizer == longPress) {
             isLongPressOnPin = views.any { (it as? MKAnnotationView)?.annotation is MarkerAnnotation }
         }

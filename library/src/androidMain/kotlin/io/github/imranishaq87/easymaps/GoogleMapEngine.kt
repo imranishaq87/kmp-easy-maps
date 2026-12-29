@@ -10,7 +10,9 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.provider.Settings
+import android.util.Log
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.google.android.gms.maps.CameraUpdateFactory
@@ -56,6 +58,7 @@ internal class GoogleMapEngine(
     /** How to take each shape away again. */
     private val shapes = HashMap<String, () -> Unit>()
     private var shownScheme: Int? = null
+    private var insets = MapInsets()
 
     /** So that markers with the same image share it. */
     private val icons = HashMap<PinImage, BitmapDescriptor>()
@@ -100,8 +103,21 @@ internal class GoogleMapEngine(
     override val size: DpSize
         get() {
             val density = mapView.resources.displayMetrics.density
-            return DpSize((mapView.width / density).dp, (mapView.height / density).dp)
+            return DpSize(
+                (mapView.width / density).dp - insets.left - insets.right,
+                (mapView.height / density).dp - insets.top - insets.bottom,
+            )
         }
+
+    override fun setInsets(insets: MapInsets) {
+        if (this.insets == insets) return
+        this.insets = insets
+        val density = mapView.resources.displayMetrics.density
+        fun px(length: Dp) = (length.value * density).roundToInt()
+        val camera = map.cameraPosition
+        map.setPadding(px(insets.left), px(insets.top), px(insets.right), px(insets.bottom))
+        map.moveCamera(CameraUpdateFactory.newCameraPosition(camera))
+    }
 
     override fun moveTo(camera: EasyCamera, isAnimated: Boolean, isNorthUp: Boolean) {
         val target = camera.target.toGoogle()
@@ -116,6 +132,12 @@ internal class GoogleMapEngine(
 
     private fun areAnimationsOn() =
         Settings.Global.getFloat(mapView.context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
+
+    override fun canDraw(image: PinImage): Boolean {
+        val isReadable = descriptorOf(image) != null
+        if (!isReadable) Log.w("EasyMaps", brokenImageMessage(image))
+        return isReadable
+    }
 
     override fun addMarker(marker: MarkerSpec) {
         val options = MarkerOptions()
@@ -181,11 +203,14 @@ internal class GoogleMapEngine(
 
     private fun MarkerSpec.descriptor(): BitmapDescriptor? =
         count?.let(::badge)
-            ?: icon?.let { icons.getOrPut(it) { it.toDescriptor() } }
+            ?: icon?.let(::descriptorOf)
             ?: color?.let { BitmapDescriptorFactory.defaultMarker(it.hue) }
 
-    private fun PinImage.toDescriptor(): BitmapDescriptor {
-        val image = requireNotNull(BitmapFactory.decodeByteArray(data, 0, data.size)) { "A pin's data is no image" }
+    private fun descriptorOf(image: PinImage): BitmapDescriptor? =
+        icons[image] ?: image.toDescriptor()?.also { icons[image] = it }
+
+    private fun PinImage.toDescriptor(): BitmapDescriptor? {
+        val image = BitmapFactory.decodeByteArray(data, 0, data.size) ?: return null
         val wide = (width.value * mapView.resources.displayMetrics.density).roundToInt().coerceAtLeast(1)
         val high = (wide * image.height / image.width).coerceAtLeast(1)
         return BitmapDescriptorFactory.fromBitmap(Bitmap.createScaledBitmap(image, wide, high, true))

@@ -54,7 +54,9 @@ Git ignores this file. Restrict the key to the package `io.github.imranishaq87.e
 sample/run-ios.sh test
 ```
 
-**On an Intel Mac** you can work on the shared code and on Android, but not on iOS. Kotlin turns publishing off there, unless you add `-Pkotlin.internal.mpp.allowMultiplatformPublicationsOnUnsupportedHost=true`.
+**On an Intel Mac** you can build everything, but the iOS tests need Apple silicon or an iPhone.
+
+After a change in `library/src/iosMain`, also run `./gradlew :kmp-easy-maps:check`. It compiles the iOS code as publishing does, and that can fail when compiling for each device works.
 
 The GitHub workflows are switched off, so please run the tests yourself and say in the pull request what you ran.
 
@@ -64,3 +66,20 @@ The GitHub workflows are switched off, so please run the tests yourself and say 
 - It has an answer for screen reader users.
 - Logic is in `commonMain` where possible, with a test.
 - Public declarations have KDoc, and the documentation matches.
+
+## Changes to the public API
+
+The files in `library/api` list everything that apps can call. `./gradlew :kmp-easy-maps:check` fails when the code no longer matches them. If the change is intended, run this and commit the files with it:
+
+```bash
+./gradlew :kmp-easy-maps:updateKotlinAbi
+```
+
+After version 1.0, a line that disappears there breaks apps and libraries that are already compiled. **That also happens when you only add a parameter,** even one with a default value, to a function, a constructor or a data class. To add one safely:
+
+- Put it at the end, give it a default value, and mark it with `@IntroducedAt("1.1")`, the version of this library that brings it. Kotlin then keeps the old forms. In Kotlin 2.4 this is experimental and needs `@OptIn(ExperimentalVersionOverloading::class)`.
+- Or keep the old function, constructor and `copy` yourself, with `@Deprecated("...", level = DeprecationLevel.HIDDEN)`.
+
+Then the files in `library/api` only get new lines.
+
+The check does not see everything: not a changed default value, not a change in behaviour, and not that a new value of an enum stops a `when` without `else` from compiling.
