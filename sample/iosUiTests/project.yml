@@ -1,0 +1,13 @@
+# xcodegen spec: UI tests for the sample that run-ios.sh has installed.
+name: SampleUITests
+options: { deploymentTarget: { iOS: "16.0" } }
+targets:
+  SampleUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [AccessibilityTests.swift]
+    settings: { PRODUCT_BUNDLE_IDENTIFIER: io.github.imranishaq87.easymaps.uitests, GENERATE_INFOPLIST_FILE: YES, CODE_SIGNING_ALLOWED: NO, SWIFT_VERSION: "5.0" }
+schemes:
+  SampleUITests:
+    build: { targets: { SampleUITests: [test] } }
+    test: { targets: [SampleUITests] }

@@ -1,0 +1,98 @@
+name: Library
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - library/**
+      - sample/**
+      - gradle/**
+      - "*.gradle.kts"
+      - gradle.properties
+      - .github/workflows/library.yml
+  pull_request:
+    paths: *paths
+permissions: { contents: read }
+concurrency: { group: "library-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  shared:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Shared tests, and compile everything for both platforms
+        run: .github/report.sh ./gradlew :kmp-easy-maps:testAndroidHostTest :kmp-easy-maps:publishAllPublicationsToLocalRepository
+      - name: Build the sample from the published library
+        run: .github/report.sh ./gradlew -p sample :androidApp:assembleDebug :androidApp:assembleDebugAndroidTest :shared:compileKotlinIosSimulatorArm64
+
+  android:
+    needs: shared
+    env:
+      # Optional repository secret. Without it the sample gets a dummy key.
+      MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v6
+      - run: .github/report.sh ./gradlew :kmp-easy-maps:publishAllPublicationsToLocalRepository
+      - name: Allow KVM and make room for the emulator
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h / | tail -1
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Accessibility tests on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disk-size: 4096M
+          disable-animations: true
+          script: sample/run-android-tests.sh
+      - name: Results
+        if: always()
+        run: .github/results.py sample/androidApp/build/outputs/androidTest-results
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-reports
+          path: "**/build/reports"
+          if-no-files-found: ignore
+          retention-days: 7
+
+  ios:
+    # macOS minutes are expensive, so only for code that compiles.
+    needs: shared
+    if: ${{ !contains(github.event.head_commit.message, '[android only]') }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: actions/cache@v5
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      - name: Shared tests on iOS
+        run: .github/report.sh ./gradlew :kmp-easy-maps:iosSimulatorArm64Test
+      - name: Accessibility tests in the simulator
+        run: |
+          command -v xcodegen >/dev/null || brew install --quiet xcodegen
+          .github/report.sh sample/run-ios.sh test
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ios-results
+          path: sample/build/tests.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
