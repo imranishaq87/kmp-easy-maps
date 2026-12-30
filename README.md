@@ -233,6 +233,8 @@ Every parameter with its default is in the [API reference](docs/api.md).
 | [API reference](docs/api.md) | Every public type and parameter |
 | [Roadmap](docs/roadmap.md) | What is still missing |
 
+**Using a coding agent?** Give it [AGENTS.md](AGENTS.md), or [llms.txt](llms.txt) for a short overview.
+
 ## Sample app
 
 The app in [`sample`](sample) has one screen for each feature, with the code that does it. The code is in [Demos.kt](sample/shared/src/commonMain/kotlin/Demos.kt).

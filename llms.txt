@@ -1,0 +1,49 @@
+# KMP Easy Maps
+
+> A map for Compose Multiplatform. One `EasyMap` composable in shared Kotlin shows Google Maps on Android and Apple Maps (MapKit) on iOS.
+
+- Version: 1.0.0, on Maven Central. License: Apache 2.0
+- Install, in `commonMain` dependencies: `implementation("io.github.imranishaq87:kmp-easy-maps:1.0.0")`, with the repositories `google()` and `mavenCentral()`
+- Package: `io.github.imranishaq87.easymaps`
+- Platforms: Android (`minSdk` 24, `compileSdk` 37.1, Google Play services) and iOS (`iosArm64`, `iosSimulatorArm64`). The lowest iOS version is not known. Not supported: `iosX64`, desktop, web
+- Needs Kotlin 2.4.0 or later. Built with Kotlin 2.4.21 and Compose Multiplatform 1.13.0
+- Android needs a Google Maps key in the manifest. iOS needs no key
+- Can do: camera, markers with colours or images, dragging, clustering, lines, polygons, circles, street, satellite and hybrid maps, light and dark, the user's location, tap events, text for screen readers
+- Cannot do: SwiftUI or UIKit API of its own, access to the native map, rotation and tilt, padding for content over the map, custom map styles, composables as markers, taps on lines and areas, directions, place search
+- Android and iOS share the API but do not look or behave the same. Tested only on Android 12 and iOS 27.2
+
+## Start here
+
+- [AGENTS.md](https://raw.githubusercontent.com/imranishaq87/kmp-easy-maps/main/AGENTS.md): rules for coding agents, setup, the list of all public names, common mistakes
+- [README](https://raw.githubusercontent.com/imranishaq87/kmp-easy-maps/main/README.md): overview, quick start and examples
+- [Getting started](https://raw.githubusercontent.com/imranishaq87/kmp-easy-maps/main/docs/getting-started.md): dependency, `compileSdk`, Google Maps key, iOS, first map
+- [API reference](https://raw.githubusercontent.com/imranishaq87/kmp-easy-maps/main/docs/api.md): every public type, parameter and default
+
+## Guides
+
+- [Camera](https://raw.githubusercontent.com/imranishaq87/kmp-easy-maps/main/docs/camera.md): move, animate, fit and read the camera, turn gestures off
+- [Markers](https://raw.githubusercontent.com/imranishaq87/kmp-easy-maps/main/docs/markers.md): titles, colours, images, dragging, clustering
+- [Routes and areas](https://raw.githubusercontent.com/imranishaq87/kmp-easy-maps/main/docs/routes-and-areas.md): lines, polygons and circles
+- [User location](https://raw.githubusercontent.com/imranishaq87/kmp-easy-maps/main/docs/user-location.md): permissions on both platforms
+- [State and events](https://raw.githubusercontent.com/imranishaq87/kmp-easy-maps/main/docs/state-and-events.md): changing content, callbacks, status of the map
+- [Accessibility](https://raw.githubusercontent.com/imranishaq87/kmp-easy-maps/main/docs/accessibility.md): screen readers, and what was tested
+- [Platform differences](https://raw.githubusercontent.com/imranishaq87/kmp-easy-maps/main/docs/platform-differences.md): what differs, and all known limitations
+- [Troubleshooting](https://raw.githubusercontent.com/imranishaq87/kmp-easy-maps/main/docs/troubleshooting.md): blank map, build errors, missing location
+
+## Examples
+
+- [Demos.kt](https://raw.githubusercontent.com/imranishaq87/kmp-easy-maps/main/sample/shared/src/commonMain/kotlin/Demos.kt): every feature, in shared code
+- [MainActivity.kt](https://raw.githubusercontent.com/imranishaq87/kmp-easy-maps/main/sample/androidApp/src/main/kotlin/MainActivity.kt): Android start and location permission
+- [Main.kt](https://raw.githubusercontent.com/imranishaq87/kmp-easy-maps/main/sample/shared/src/iosMain/kotlin/Main.kt): iOS start and location permission
+
+## Project
+
+- [Repository](https://github.com/imranishaq87/kmp-easy-maps): source code
+- [Issues](https://github.com/imranishaq87/kmp-easy-maps/issues): bug reports and questions
+- [Maven Central](https://central.sonatype.com/artifact/io.github.imranishaq87/kmp-easy-maps/1.0.0): the released artifact
+- [Release 1.0.0](https://github.com/imranishaq87/kmp-easy-maps/releases/tag/v1.0.0): release notes and the exact source
+
+## Optional
+
+- [Roadmap](https://raw.githubusercontent.com/imranishaq87/kmp-easy-maps/main/docs/roadmap.md): what is still missing
+- [Contributing](https://raw.githubusercontent.com/imranishaq87/kmp-easy-maps/main/CONTRIBUTING.md): build, test and change the library
