@@ -12,22 +12,11 @@ From an existing Compose Multiplatform app to a map on both platforms. You need:
 
 ## Add the library
 
-It is not on Maven Central yet. Build it once from its source:
-
-```bash
-git clone https://github.com/imranishaq87/kmp-easy-maps.git
-cd kmp-easy-maps
-./gradlew :kmp-easy-maps:publishAllPublicationsToLocalRepository
-```
-
-This fills the folder `build/repo`. Add that folder to `settings.gradle.kts` of your project:
+It is on Maven Central. Check that `settings.gradle.kts` of your project has both of these:
 
 ```kotlin
 dependencyResolutionManagement {
     repositories {
-        maven("/path/to/kmp-easy-maps/build/repo") {
-            content { includeGroup("io.github.imranishaq87") }
-        }
         google()
         mavenCentral()
     }
@@ -46,7 +35,7 @@ kotlin {
 }
 ```
 
-> **On an Intel Mac** this builds the iOS part too. If your own app uses Kotlin 2.5, that Mac cannot build the app for iOS. The library has no version for the simulator of an Intel Mac, so use an iPhone there.
+> **On an Intel Mac** you can build your app for iOS too, but not if the app uses Kotlin 2.5. The library has no version for the simulator of an Intel Mac, so use an iPhone there.
 
 ## Versions that were tried
 

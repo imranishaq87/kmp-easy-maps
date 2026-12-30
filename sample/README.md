@@ -10,7 +10,7 @@ One screen for each feature of the library, with the line of code that does it. 
 | [`Main.kt`](shared/src/iosMain/kotlin/Main.kt) | iOS: the start without an Xcode project, and the location permission |
 | [`TestScreen.kt`](shared/src/commonMain/kotlin/TestScreen.kt) | Used by the device tests |
 
-This is a separate Gradle build that takes the library from `build/repo`, as your app would. Publish the library first, and again after every change.
+This is a separate Gradle build. It takes the library from `build/repo` and not from Maven Central, so that it always shows the code in this repository. Publish the library to that folder first, and again after every change.
 
 ## Map data
 

@@ -2,8 +2,7 @@
 
 **One Compose Multiplatform map for Android and iOS.** Write the map once in shared Kotlin, and get Google Maps on Android and Apple Maps (MapKit) on iOS, with screen reader support built in.
 
-![Status: early development](https://img.shields.io/badge/status-early%20development-orange)
-![Version 1.0.0, not released yet](https://img.shields.io/badge/version-1.0.0%20%28not%20released%20yet%29-blue)
+[![Maven Central 1.0.0](https://img.shields.io/badge/Maven%20Central-1.0.0-blue)](https://central.sonatype.com/artifact/io.github.imranishaq87/kmp-easy-maps/1.0.0)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 ![Kotlin 2.4.21](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF?logo=kotlin&logoColor=white)
 ![Compose Multiplatform 1.13.0](https://img.shields.io/badge/Compose%20Multiplatform-1.13.0-4285F4)
@@ -14,8 +13,8 @@
 
 *The sample app on Android, with Google Maps. The same shared Kotlin code shows Apple Maps on iOS. Route and golf course: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).*
 
-> [!IMPORTANT]
-> **Not released yet.** There is no version on Maven Central yet. You can [build it yourself](#installation) to try it.
+> [!NOTE]
+> **Version 1.0.0 is on Maven Central.** See [how to add it](#installation), and the [known limitations](#known-limitations) before you use it in an app.
 
 [Quick start](#quick-start) · [Installation](#installation) · [Features](#features) · [Examples](#examples) · [Documentation](#documentation) · [Sample app](#sample-app) · [Limitations](#known-limitations)
 
@@ -94,31 +93,18 @@ fun StoreMap() {
 
 ## Installation
 
-The library is not on Maven Central yet, so you build it once and use it from a folder. For iOS, do this on a Mac.
-
-**1. Build the library:**
-
-```bash
-git clone https://github.com/imranishaq87/kmp-easy-maps.git
-cd kmp-easy-maps
-./gradlew :kmp-easy-maps:publishAllPublicationsToLocalRepository
-```
-
-**2. Add the folder** to `settings.gradle.kts` of your project:
+The library is on Maven Central. Most projects already have `google()` and `mavenCentral()` in `settings.gradle.kts`:
 
 ```kotlin
 dependencyResolutionManagement {
     repositories {
-        maven("/path/to/kmp-easy-maps/build/repo") {
-            content { includeGroup("io.github.imranishaq87") }
-        }
         google()
         mavenCentral()
     }
 }
 ```
 
-**3. Add the dependency** in the shared module:
+Add the dependency in the shared module:
 
 ```kotlin
 kotlin {
@@ -283,7 +269,7 @@ The full list is in [Platform differences](docs/platform-differences.md).
 
 ## Roadmap
 
-Before the first release: a check by hand with VoiceOver and TalkBack, and Maven Central. See the [roadmap](docs/roadmap.md).
+Next: a check by hand with VoiceOver and TalkBack. See the [roadmap](docs/roadmap.md).
 
 ## Contributing
 

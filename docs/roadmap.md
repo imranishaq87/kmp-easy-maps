@@ -4,14 +4,13 @@
 
 What the library can do today is in the [README](../README.md#features) and the [API reference](api.md). This page is only about what is still missing.
 
-## Before a first release
+## Checks still to do
 
-- [x] Run the iOS tests with the versions of the project: all 23 passed on an iPhone on 29 December 2026.
+Version 1.0.0 is on Maven Central. These checks were not done before it:
+
 - [ ] Run the iOS unit tests with these versions, and try an iOS app with Kotlin 2.5. Both need a Mac with Apple silicon.
 - [ ] Try TalkBack and VoiceOver by hand, see [the steps](accessibility.md#checks-by-hand).
 - [ ] Find out why the markers once did not return after `Summary`, see [what is tested](accessibility.md#what-is-tested).
-- [x] Choose a licence: Apache 2.0.
-- [ ] Publish to Maven Central.
 
 ## Known gaps, not decided
 

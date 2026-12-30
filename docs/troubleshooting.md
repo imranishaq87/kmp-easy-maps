@@ -31,8 +31,8 @@ Compose Multiplatform 1.13 needs it. Set it in the app and in the shared module,
 
 ## Gradle cannot find `kmp-easy-maps`
 
-- Did you run `publishAllPublicationsToLocalRepository`? Is the path in `settings.gradle.kts` the full path to `build/repo`?
-- **Cannot find `kmp-easy-maps-iosarm64`:** the iOS files are missing, because the library was not built on a Mac. Build it on one.
+- Are `google()` and `mavenCentral()` in `settings.gradle.kts`, under `dependencyResolutionManagement`?
+- Is it written exactly like this: `io.github.imranishaq87:kmp-easy-maps:1.0.0`?
 - **`iosX64` is not supported.** Remove that target. It is only for simulators on Intel Macs.
 
 ## The user's location does not appear
